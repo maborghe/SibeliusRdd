@@ -1,0 +1,7 @@
+aws_region         = "eu-west-1"
+cluster_name       = "sample-eks"
+kubernetes_version = "1.31"
+node_instance_type = "t3.small"
+node_desired_size  = 1
+node_min_size      = 1
+node_max_size      = 1
