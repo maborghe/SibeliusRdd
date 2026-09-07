@@ -134,6 +134,57 @@ resource "aws_eks_node_group" "this" {
   ]
 }
 
+data "archive_file" "lambda_web" {
+  type        = "zip"
+  output_path = "${path.module}/build/lambda-web.zip"
+
+  source {
+    content  = file("${path.module}/lambda/handler.js")
+    filename = "handler.js"
+  }
+
+  source {
+    content  = file("${path.module}/../web/index.html")
+    filename = "index.html"
+  }
+}
+
+data "aws_iam_policy_document" "lambda_assume_role" {
+  statement {
+    actions = ["sts:AssumeRole"]
+
+    principals {
+      type        = "Service"
+      identifiers = ["lambda.amazonaws.com"]
+    }
+  }
+}
+
+resource "aws_iam_role" "lambda" {
+  name               = "${local.name}-lambda-role"
+  assume_role_policy = data.aws_iam_policy_document.lambda_assume_role.json
+}
+
+resource "aws_iam_role_policy_attachment" "lambda_basic_execution" {
+  role       = aws_iam_role.lambda.name
+  policy_arn = "arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
+}
+
+resource "aws_lambda_function" "web" {
+  function_name    = "${local.name}-web"
+  role             = aws_iam_role.lambda.arn
+  handler          = "handler.handler"
+  runtime          = "nodejs20.x"
+  timeout          = 10
+  filename         = data.archive_file.lambda_web.output_path
+  source_code_hash = data.archive_file.lambda_web.output_base64sha256
+}
+
+resource "aws_lambda_function_url" "web" {
+  function_name      = aws_lambda_function.web.function_name
+  authorization_type = "NONE"
+}
+
 resource "kubernetes_deployment" "nginx" {
   metadata {
     name = "nginx"

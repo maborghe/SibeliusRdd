@@ -1,7 +1,9 @@
 # Sample EKS cluster
 
 This Terraform configuration creates a small EKS cluster with one managed worker
-node and deploys one internal nginx pod.
+node and deploys one internal nginx pod. It also creates an AWS Lambda function
+that serves the static app from `../web/index.html` over a public Lambda
+function URL (see the `lambda_web_url` output).
 
 ## Usage
 
