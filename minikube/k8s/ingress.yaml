@@ -1,0 +1,25 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: sibelius
+  namespace: sibelius-rdd
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: sibelius.local
+      http:
+        paths:
+          - path: /life/events
+            pathType: Exact
+            backend:
+              service:
+                name: life
+                port:
+                  number: 80
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: web
+                port:
+                  number: 80

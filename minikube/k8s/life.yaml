@@ -1,0 +1,47 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: life
+  namespace: sibelius-rdd
+  labels:
+    app: life
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: life
+  template:
+    metadata:
+      labels:
+        app: life
+    spec:
+      containers:
+        - name: life
+          image: sibelius-life:local
+          imagePullPolicy: Never
+          ports:
+            - containerPort: 8080
+          readinessProbe:
+            httpGet:
+              path: /life/events
+              port: 8080
+            initialDelaySeconds: 3
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /life/events
+              port: 8080
+            initialDelaySeconds: 5
+            periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: life
+  namespace: sibelius-rdd
+spec:
+  selector:
+    app: life
+  ports:
+    - port: 80
+      targetPort: 8080
