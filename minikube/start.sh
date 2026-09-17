@@ -24,15 +24,21 @@ echo "==> Waiting for deployments to become ready"
 kubectl -n sibelius-rdd rollout status deployment/life --timeout=120s
 kubectl -n sibelius-rdd rollout status deployment/web --timeout=120s
 
-MINIKUBE_IP="$(minikube ip -p "${PROFILE}")"
+echo "==> Switching ingress-nginx-controller to LoadBalancer (required for 'minikube tunnel' on macOS)"
+kubectl patch svc ingress-nginx-controller -n ingress-nginx -p '{"spec": {"type": "LoadBalancer"}}'
+
 echo ""
 echo "Cluster is ready."
-echo "Add this to /etc/hosts to use the ingress:"
-echo "  ${MINIKUBE_IP} sibelius.local"
+echo "The docker driver's node IP isn't reachable from the Mac host directly, so run a tunnel"
+echo "in a separate terminal (leave it running):"
+echo "  sudo minikube tunnel -p ${PROFILE}"
+echo ""
+echo "Once the tunnel is up, add this to /etc/hosts:"
+echo "  127.0.0.1 sibelius.local"
 echo ""
 echo "Then browse to:"
 echo "  http://sibelius.local/          (web)"
 echo "  http://sibelius.local/life/events (life API)"
 echo ""
-echo "Alternatively, without editing /etc/hosts:"
+echo "Alternatively, without the tunnel or /etc/hosts:"
 echo "  minikube service -p ${PROFILE} -n sibelius-rdd web --url"

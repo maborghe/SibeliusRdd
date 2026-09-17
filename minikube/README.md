@@ -16,13 +16,28 @@ Runs the two application components locally in minikube:
 ```
 
 This starts a `sibelius-rdd` minikube profile (docker driver), enables the ingress addon,
-builds both container images directly into minikube's Docker daemon, and applies the
-manifests in `minikube/k8s/`.
+builds both container images directly into minikube's Docker daemon, applies the
+manifests in `minikube/k8s/`, and switches the ingress-nginx-controller service to
+`LoadBalancer` (needed for `minikube tunnel` to work on macOS).
 
 ## Access
 
-Either add the printed minikube IP to `/etc/hosts` as `sibelius.local` and browse to
-`http://sibelius.local/` and `http://sibelius.local/life/events`, or skip ingress and run:
+With the docker driver on macOS, the minikube node IP is not reachable from the host
+directly, so ingress access needs a tunnel:
+
+1. In a separate terminal, run and leave running:
+   ```
+   sudo minikube tunnel -p sibelius-rdd
+   ```
+   This assigns the ingress controller's `LoadBalancer` service an external IP of
+   `127.0.0.1`.
+2. Add to `/etc/hosts`:
+   ```
+   127.0.0.1 sibelius.local
+   ```
+3. Browse to `http://sibelius.local/` and `http://sibelius.local/life/events`.
+
+Alternatively, skip ingress and the tunnel entirely by running:
 
 ```
 minikube service -p sibelius-rdd -n sibelius-rdd web --url

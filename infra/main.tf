@@ -185,40 +185,10 @@ resource "aws_lambda_function_url" "web" {
   authorization_type = "NONE"
 }
 
-resource "kubernetes_deployment" "nginx" {
-  metadata {
-    name = "nginx"
-    labels = {
-      app = "nginx"
-    }
-  }
-
-  spec {
-    replicas = 1
-
-    selector {
-      match_labels = {
-        app = "nginx"
-      }
-    }
-
-    template {
-      metadata {
-        labels = {
-          app = "nginx"
-        }
-      }
-
-      spec {
-        container {
-          name  = "nginx"
-          image = "nginx:latest"
-
-          port {
-            container_port = 80
-          }
-        }
-      }
-    }
-  }
+resource "aws_lambda_permission" "web_function_url_public" {
+  statement_id           = "AllowPublicFunctionUrlInvoke"
+  action                 = "lambda:InvokeFunctionUrl"
+  function_name          = aws_lambda_function.web.function_name
+  principal              = "*"
+  function_url_auth_type = "NONE"
 }
