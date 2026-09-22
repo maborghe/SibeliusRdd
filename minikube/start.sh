@@ -12,16 +12,19 @@ minikube addons enable ingress -p "${PROFILE}"
 
 echo "==> Building images directly into the minikube cluster"
 minikube image build -p "${PROFILE}" -t sibelius-life:local "${REPO_ROOT}/microservices/life"
+minikube image build -p "${PROFILE}" -t sibelius-finland:local "${REPO_ROOT}/microservices/finland"
 minikube image build -p "${PROFILE}" -t sibelius-web:local "${REPO_ROOT}/web"
 
 echo "==> Applying Kubernetes manifests"
 kubectl apply -f "${REPO_ROOT}/minikube/k8s/namespace.yaml"
 kubectl apply -f "${REPO_ROOT}/minikube/k8s/life.yaml"
+kubectl apply -f "${REPO_ROOT}/minikube/k8s/finland.yaml"
 kubectl apply -f "${REPO_ROOT}/minikube/k8s/web.yaml"
 kubectl apply -f "${REPO_ROOT}/minikube/k8s/ingress.yaml"
 
 echo "==> Waiting for deployments to become ready"
 kubectl -n sibelius-rdd rollout status deployment/life --timeout=120s
+kubectl -n sibelius-rdd rollout status deployment/finland --timeout=120s
 kubectl -n sibelius-rdd rollout status deployment/web --timeout=120s
 
 echo "==> Switching ingress-nginx-controller to LoadBalancer (required for 'minikube tunnel' on macOS)"
@@ -37,8 +40,9 @@ echo "Once the tunnel is up, add this to /etc/hosts:"
 echo "  127.0.0.1 sibelius.local"
 echo ""
 echo "Then browse to:"
-echo "  http://sibelius.local/          (web)"
-echo "  http://sibelius.local/life/events (life API)"
+echo "  http://sibelius.local/                        (web)"
+echo "  http://sibelius.local/life/events              (life API)"
+echo "  http://sibelius.local/finland/search?query=... (finland API, POST)"
 echo ""
 echo "Alternatively, without the tunnel or /etc/hosts:"
 echo "  minikube service -p ${PROFILE} -n sibelius-rdd web --url"

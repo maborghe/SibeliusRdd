@@ -1,8 +1,9 @@
 # Local minikube environment
 
-Runs the two application components locally in minikube:
+Runs the application components locally in minikube:
 
 - `life` — Flask microservice from `microservices/life`, serving `GET /life/events` on port 8080.
+- `finland` — Flask microservice from `microservices/finland`, serving `POST /search` on port 8080, exposed under `/finland`.
 - `web` — nginx static site from `web`, serving `index.html` on port 8080.
 
 ## Prerequisites
@@ -16,7 +17,7 @@ Runs the two application components locally in minikube:
 ```
 
 This starts a `sibelius-rdd` minikube profile (docker driver), enables the ingress addon,
-builds both container images directly into minikube's Docker daemon, applies the
+builds all container images directly into minikube's Docker daemon, applies the
 manifests in `minikube/k8s/`, and switches the ingress-nginx-controller service to
 `LoadBalancer` (needed for `minikube tunnel` to work on macOS).
 
@@ -35,7 +36,8 @@ directly, so ingress access needs a tunnel:
    ```
    127.0.0.1 sibelius.local
    ```
-3. Browse to `http://sibelius.local/` and `http://sibelius.local/life/events`.
+3. Browse to `http://sibelius.local/` and `http://sibelius.local/life/events`, or call
+   `POST http://sibelius.local/finland/search?query=Helsinki`.
 
 Alternatively, skip ingress and the tunnel entirely by running:
 
