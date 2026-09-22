@@ -5,6 +5,8 @@ app = Flask(__name__)
 PLACES = {
     "haemenlinna": "Hämeenlinna is a city in the Kanta-Häme region of Finland, and the birthplace of Jean Sibelius.",
     "helsinki": "Helsinki is the capital and most populous city of Finland.",
+    "jaervenpaeae": "Järvenpää is a town in the Uusimaa region of Finland, where Jean Sibelius lived at his villa Ainola from 1904 until his death.",
+    "ainola": "Ainola is the villa in Järvenpää, Finland, that was the home of Jean Sibelius from 1904 until his death in 1957.",
 }
 
 
