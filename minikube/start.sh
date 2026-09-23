@@ -15,8 +15,17 @@ minikube image build -p "${PROFILE}" -t sibelius-life:local "${REPO_ROOT}/micros
 minikube image build -p "${PROFILE}" -t sibelius-finland:local "${REPO_ROOT}/microservices/finland"
 minikube image build -p "${PROFILE}" -t sibelius-web:local "${REPO_ROOT}/web"
 
-echo "==> Applying Kubernetes manifests"
+echo "==> Applying namespace"
 kubectl apply -f "${REPO_ROOT}/minikube/k8s/namespace.yaml"
+
+echo "==> Issuing mTLS certificates for the life/finland Envoy sidecars"
+"${REPO_ROOT}/minikube/certs/generate-certs.sh"
+
+echo "==> Applying Envoy sidecar configuration"
+kubectl apply -f "${REPO_ROOT}/minikube/envoy/finland-envoy-configmap.yaml"
+kubectl apply -f "${REPO_ROOT}/minikube/envoy/life-envoy-configmap.yaml"
+
+echo "==> Applying Kubernetes manifests"
 kubectl apply -f "${REPO_ROOT}/minikube/k8s/life.yaml"
 kubectl apply -f "${REPO_ROOT}/minikube/k8s/finland.yaml"
 kubectl apply -f "${REPO_ROOT}/minikube/k8s/web.yaml"

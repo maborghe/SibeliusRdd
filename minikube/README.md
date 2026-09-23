@@ -6,6 +6,28 @@ Runs the application components locally in minikube:
 - `finland` — Flask microservice from `microservices/finland`, serving `POST /search` on port 8080, exposed under `/finland`.
 - `web` — nginx static site from `web`, serving `index.html` on port 8080.
 
+## Service-to-service security
+
+`life` calls `finland` (to resolve place references) over mutual TLS, terminated by an
+Envoy sidecar in each pod — the app containers themselves only ever speak plain HTTP on
+localhost:
+
+- `finland`'s pod runs an Envoy sidecar listening on `:8443` that terminates TLS,
+  requires and verifies a client certificate signed by the cluster's throwaway CA, and
+  forwards the plaintext request to the `finland` app container over loopback.
+- `life`'s pod runs an Envoy sidecar listening on `127.0.0.1:9001` that accepts the
+  `life` app's plaintext request and re-originates it as an mTLS connection to
+  `finland.sibelius-rdd.svc.cluster.local:8443`, presenting its own client certificate
+  and verifying finland's server certificate.
+- `life`'s `FINLAND_SERVICE_URL` is set to `http://127.0.0.1:9001/search` so the app
+  never needs to know about certificates.
+
+Certificates are generated fresh on every `start.sh` run by
+`minikube/certs/generate-certs.sh` (self-signed CA + short-lived leaf certs) and stored
+only as Kubernetes secrets (`finland-envoy-certs`, `life-envoy-certs`) — nothing is
+written to disk. The external ingress path (`/finland/...` from the browser) is
+unaffected and still goes over plain HTTP to `finland`'s port 80.
+
 ## Prerequisites
 
 - `minikube`, `kubectl`, and Docker (installed via Homebrew / OrbStack).

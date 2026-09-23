@@ -21,6 +21,9 @@ spec:
           imagePullPolicy: Never
           ports:
             - containerPort: 8080
+          env:
+            - name: FINLAND_SERVICE_URL
+              value: "http://127.0.0.1:9001/search"
           readinessProbe:
             httpGet:
               path: /life/events
@@ -33,6 +36,23 @@ spec:
               port: 8080
             initialDelaySeconds: 5
             periodSeconds: 10
+        - name: envoy
+          image: envoyproxy/envoy:v1.31-latest
+          args: ["-c", "/etc/envoy/envoy.yaml"]
+          volumeMounts:
+            - name: envoy-config
+              mountPath: /etc/envoy/envoy.yaml
+              subPath: envoy.yaml
+            - name: envoy-certs
+              mountPath: /etc/envoy/certs
+              readOnly: true
+      volumes:
+        - name: envoy-config
+          configMap:
+            name: life-envoy-config
+        - name: envoy-certs
+          secret:
+            secretName: life-envoy-certs
 ---
 apiVersion: v1
 kind: Service
