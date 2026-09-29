@@ -10,20 +10,20 @@ minikube start -p "${PROFILE}" --driver=docker
 echo "==> Enabling ingress addon"
 minikube addons enable ingress -p "${PROFILE}"
 
+echo "==> Installing Istio control plane"
+command -v istioctl >/dev/null || { echo "istioctl not found; install it: https://istio.io/latest/docs/setup/getting-started/#download"; exit 1; }
+istioctl install --set profile=minimal -y
+
 echo "==> Building images directly into the minikube cluster"
 minikube image build -p "${PROFILE}" -t sibelius-life:local "${REPO_ROOT}/microservices/life"
 minikube image build -p "${PROFILE}" -t sibelius-finland:local "${REPO_ROOT}/microservices/finland"
 minikube image build -p "${PROFILE}" -t sibelius-web:local "${REPO_ROOT}/web"
 
-echo "==> Applying namespace"
+echo "==> Applying namespace (Istio sidecar injection enabled)"
 kubectl apply -f "${REPO_ROOT}/minikube/k8s/namespace.yaml"
 
-echo "==> Issuing mTLS certificates for the life/finland Envoy sidecars"
-"${REPO_ROOT}/minikube/certs/generate-certs.sh"
-
-echo "==> Applying Envoy sidecar configuration"
-kubectl apply -f "${REPO_ROOT}/minikube/envoy/finland-envoy-configmap.yaml"
-kubectl apply -f "${REPO_ROOT}/minikube/envoy/life-envoy-configmap.yaml"
+echo "==> Applying Istio mTLS policy"
+kubectl apply -f "${REPO_ROOT}/minikube/k8s/istio-mtls.yaml"
 
 echo "==> Applying Kubernetes manifests"
 kubectl apply -f "${REPO_ROOT}/minikube/k8s/life.yaml"
@@ -38,6 +38,7 @@ kubectl -n sibelius-rdd rollout status deployment/web --timeout=120s
 
 echo "==> Switching ingress-nginx-controller to LoadBalancer (required for 'minikube tunnel' on macOS)"
 kubectl patch svc ingress-nginx-controller -n ingress-nginx -p '{"spec": {"type": "LoadBalancer"}}'
+kubectl config set-context --current --namespace=sibelius-rdd
 
 echo ""
 echo "Cluster is ready."

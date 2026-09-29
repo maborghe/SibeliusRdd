@@ -1,0 +1,11 @@
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: finland-mtls
+  namespace: sibelius-rdd
+spec:
+  selector:
+    matchLabels:
+      app: finland
+  mtls:
+    mode: PERMISSIVE

@@ -8,29 +8,38 @@ Runs the application components locally in minikube:
 
 ## Service-to-service security
 
-`life` calls `finland` (to resolve place references) over mutual TLS, terminated by an
-Envoy sidecar in each pod — the app containers themselves only ever speak plain HTTP on
-localhost:
+`life` calls `finland` (to resolve place references) over mutual TLS, handled entirely by
+the Istio service mesh — neither app container knows about certificates, and there's no
+per-service Envoy config to hand-write:
 
-- `finland`'s pod runs an Envoy sidecar listening on `:8443` that terminates TLS,
-  requires and verifies a client certificate signed by the cluster's throwaway CA, and
-  forwards the plaintext request to the `finland` app container over loopback.
-- `life`'s pod runs an Envoy sidecar listening on `127.0.0.1:9001` that accepts the
-  `life` app's plaintext request and re-originates it as an mTLS connection to
-  `finland.sibelius-rdd.svc.cluster.local:8443`, presenting its own client certificate
-  and verifying finland's server certificate.
-- `life`'s `FINLAND_SERVICE_URL` is set to `http://127.0.0.1:9001/search` so the app
-  never needs to know about certificates.
+- The `sibelius-rdd` namespace is labeled `istio-injection: enabled`
+  (`minikube/k8s/namespace.yaml`), so every pod in it (`life`, `finland`, `web`) gets an
+  Istio-managed Envoy sidecar injected automatically at deploy time.
+- Istio's control plane (`istiod`) issues and rotates short-lived workload certificates
+  for every sidecar automatically — there's no cert-generation script and nothing is
+  stored as a Kubernetes secret by this repo.
+- A `PeerAuthentication` (`minikube/k8s/istio-mtls.yaml`) sets `PERMISSIVE` mTLS on
+  `finland`. In practice this means: when `life`'s sidecar calls `finland`, both sidecars
+  automatically upgrade the connection to mTLS (each verifying the other's
+  Istio-issued workload identity) — the apps themselves just speak plain HTTP on
+  `localhost`, exactly as before. `PERMISSIVE` is actually the mesh-wide default, so this
+  resource is here mainly for documentation.
+- `life` no longer needs a `FINLAND_SERVICE_URL` override — it calls `finland` at its
+  normal in-cluster address (`http://finland/search`) and the sidecar transparently
+  intercepts and secures the connection.
 
-Certificates are generated fresh on every `start.sh` run by
-`minikube/certs/generate-certs.sh` (self-signed CA + short-lived leaf certs) and stored
-only as Kubernetes secrets (`finland-envoy-certs`, `life-envoy-certs`) — nothing is
-written to disk. The external ingress path (`/finland/...` from the browser) is
-unaffected and still goes over plain HTTP to `finland`'s port 80.
+The external ingress path (`/finland/...` from the browser) is unaffected and still goes
+over plain HTTP to `finland`'s port 80 — nginx-ingress isn't part of the mesh, and
+`PERMISSIVE` mode lets that plaintext traffic through on the same port. Note this is a
+looser guarantee than the original Envoy setup: that config also verified the caller's
+certificate SAN was exactly `life`, whereas here any mesh sidecar could call `finland`
+over mTLS (nothing currently restricts it to `life` specifically). Tightening that would
+mean adding an `AuthorizationPolicy` scoped to `life`'s ServiceAccount identity — ask if
+you want that added.
 
 ## Prerequisites
 
-- `minikube`, `kubectl`, and Docker (installed via Homebrew / OrbStack).
+- `minikube`, `kubectl`, `istioctl`, and Docker (installed via Homebrew / OrbStack).
 
 ## Start
 
@@ -39,9 +48,10 @@ unaffected and still goes over plain HTTP to `finland`'s port 80.
 ```
 
 This starts a `sibelius-rdd` minikube profile (docker driver), enables the ingress addon,
-builds all container images directly into minikube's Docker daemon, applies the
-manifests in `minikube/k8s/`, and switches the ingress-nginx-controller service to
-`LoadBalancer` (needed for `minikube tunnel` to work on macOS).
+installs the Istio control plane (`istioctl install --set profile=minimal`), builds all
+container images directly into minikube's Docker daemon, applies the manifests in
+`minikube/k8s/`, and switches the ingress-nginx-controller service to `LoadBalancer`
+(needed for `minikube tunnel` to work on macOS).
 
 ## Access
 
