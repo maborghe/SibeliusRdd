@@ -8,4 +8,4 @@ spec:
     matchLabels:
       app: finland
   mtls:
-    mode: PERMISSIVE
+    mode: STRICT
