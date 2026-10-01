@@ -4,6 +4,13 @@ Runs the application components locally in minikube:
 
 - `life` — Flask microservice from `microservices/life`, serving `GET /life/events` on port 8080.
 - `finland` — Flask microservice from `microservices/finland`, serving `POST /search` on port 8080. Not exposed externally — see below.
+- `forum` — Flask microservice from `microservices/forum`, port 8080. A forum has many chats, each with many messages:
+  - `POST /forum/chats` `{"name": "..."}` → `201` with the new chat; `GET /forum/chats` lists chats.
+  - `POST /forum/chats/<chat_id>/messages` `{"author": "...", "message": "..."}` → `201` with the stored message (`404` if the chat doesn't exist).
+  - `GET /forum/chats/<chat_id>/messages?limit=50` → messages, newest first (`limit` 1–200).
+
+  Stored in Cassandra (keyspace `forum`, created on first use). Table `messages` has primary key `((chat_id), created_at, message_id)`: each chat is one partition, and its messages are clustered by creation date (descending), so reading a chat is a single-partition, already-sorted read. `message_id` only breaks ties between messages created in the same millisecond. Table `chats` (`chat_id` primary key) holds the chat names.
+- `cassandra` — single-node Cassandra StatefulSet (`minikube/k8s/cassandra.yaml`), opted out of Istio sidecar injection. First startup takes a minute or two.
 - `web` — nginx static site from `web`, serving `index.html` on port 8080.
 
 ## Service-to-service security
