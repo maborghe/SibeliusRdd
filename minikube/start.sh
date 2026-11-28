@@ -18,6 +18,8 @@ echo "==> Building images directly into the minikube cluster"
 minikube image build -p "${PROFILE}" -t sibelius-life:local "${REPO_ROOT}/microservices/life"
 minikube image build -p "${PROFILE}" -t sibelius-finland:local "${REPO_ROOT}/microservices/finland"
 minikube image build -p "${PROFILE}" -t sibelius-forum:local "${REPO_ROOT}/microservices/forum"
+minikube image build -p "${PROFILE}" -t sibelius-debezium-cassandra:local "${REPO_ROOT}/microservices/forum/debezium"
+minikube image build -p "${PROFILE}" -t sibelius-forum-cdc-sync:local "${REPO_ROOT}/microservices/forum/cdc-sync"
 minikube image build -p "${PROFILE}" -t sibelius-web:local "${REPO_ROOT}/web"
 
 echo "==> Applying namespace (Istio sidecar injection enabled)"
@@ -29,7 +31,10 @@ kubectl apply -f "${REPO_ROOT}/minikube/k8s/istio-mtls.yaml"
 echo "==> Applying Kubernetes manifests"
 kubectl apply -f "${REPO_ROOT}/minikube/k8s/life.yaml"
 kubectl apply -f "${REPO_ROOT}/minikube/k8s/finland.yaml"
+kubectl apply -f "${REPO_ROOT}/minikube/k8s/kafka.yaml"
+kubectl apply -f "${REPO_ROOT}/minikube/k8s/elasticsearch.yaml"
 kubectl apply -f "${REPO_ROOT}/minikube/k8s/cassandra.yaml"
+kubectl apply -f "${REPO_ROOT}/minikube/k8s/forum-cdc-sync.yaml"
 kubectl apply -f "${REPO_ROOT}/minikube/k8s/forum.yaml"
 kubectl apply -f "${REPO_ROOT}/minikube/k8s/web.yaml"
 kubectl apply -f "${REPO_ROOT}/minikube/k8s/ingress.yaml"
@@ -37,7 +42,10 @@ kubectl apply -f "${REPO_ROOT}/minikube/k8s/ingress.yaml"
 echo "==> Waiting for deployments to become ready"
 kubectl -n sibelius-rdd rollout status deployment/life --timeout=120s
 kubectl -n sibelius-rdd rollout status deployment/finland --timeout=120s
+kubectl -n sibelius-rdd rollout status deployment/kafka --timeout=120s
+kubectl -n sibelius-rdd rollout status deployment/elasticsearch --timeout=120s
 kubectl -n sibelius-rdd rollout status statefulset/cassandra --timeout=300s
+kubectl -n sibelius-rdd rollout status deployment/forum-cdc-sync --timeout=120s
 kubectl -n sibelius-rdd rollout status deployment/forum --timeout=120s
 kubectl -n sibelius-rdd rollout status deployment/web --timeout=120s
 
@@ -58,6 +66,7 @@ echo "Then browse to:"
 echo "  http://sibelius.local/                        (web)"
 echo "  http://sibelius.local/life/events              (life API)"
 echo "  http://sibelius.local/forum/chats              (forum API: chats and their messages)"
+echo "  http://sibelius.local/forum/messages/search?q=foo (forum search API)"
 echo ""
 echo "Alternatively, without the tunnel or /etc/hosts:"
 echo "  minikube service -p ${PROFILE} -n sibelius-rdd web --url"

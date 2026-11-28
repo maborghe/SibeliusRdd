@@ -24,6 +24,8 @@ spec:
           env:
             - name: CASSANDRA_HOSTS
               value: cassandra
+            - name: ELASTICSEARCH_HOSTS
+              value: "http://elasticsearch:9200"
           readinessProbe:
             httpGet:
               path: /healthz

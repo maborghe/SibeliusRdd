@@ -22,6 +22,14 @@ spec:
       containers:
         - name: cassandra
           image: cassandra:4.1
+          command:
+            - /bin/bash
+            - -c
+            - |
+              sed -i 's/^cdc_enabled: false/cdc_enabled: true/' /etc/cassandra/cassandra.yaml
+              mkdir -p /var/lib/cassandra/cdc_raw /var/lib/cassandra/conf
+              cp /etc/cassandra/cassandra.yaml /var/lib/cassandra/conf/cassandra.yaml
+              exec /usr/local/bin/docker-entrypoint.sh cassandra -f
           ports:
             - containerPort: 9042
               name: cql
@@ -43,6 +51,30 @@ spec:
             initialDelaySeconds: 30
             periodSeconds: 10
             timeoutSeconds: 10
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/cassandra
+        - name: debezium
+          image: sibelius-debezium-cassandra:local
+          imagePullPolicy: Never
+          env:
+            - name: CASSANDRA_HOST
+              value: "127.0.0.1"
+            - name: CASSANDRA_PORT
+              value: "9042"
+            - name: KAFKA_HOST
+              value: "kafka"
+            - name: KAFKA_PORT
+              value: "9092"
+            - name: CASSANDRA_CONFIG
+              value: "/var/lib/cassandra/conf/cassandra.yaml"
+          resources:
+            requests:
+              memory: 256Mi
+              cpu: 100m
+            limits:
+              memory: 512Mi
+              cpu: 500m
           volumeMounts:
             - name: data
               mountPath: /var/lib/cassandra

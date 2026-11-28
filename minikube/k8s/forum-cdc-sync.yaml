@@ -1,0 +1,39 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: forum-cdc-sync
+  namespace: sibelius-rdd
+  labels:
+    app: forum-cdc-sync
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: forum-cdc-sync
+  template:
+    metadata:
+      labels:
+        app: forum-cdc-sync
+    spec:
+      containers:
+        - name: forum-cdc-sync
+          image: sibelius-forum-cdc-sync:local
+          imagePullPolicy: Never
+          env:
+            - name: KAFKA_BOOTSTRAP_SERVERS
+              value: "kafka:9092"
+            - name: KAFKA_TOPIC
+              value: "forum.forum.messages"
+            - name: KAFKA_GROUP_ID
+              value: "forum-cdc-elasticsearch-sync"
+            - name: ELASTICSEARCH_HOSTS
+              value: "http://elasticsearch:9200"
+            - name: ELASTICSEARCH_INDEX
+              value: "forum_messages"
+          resources:
+            requests:
+              memory: 128Mi
+              cpu: 100m
+            limits:
+              memory: 256Mi
+              cpu: 500m

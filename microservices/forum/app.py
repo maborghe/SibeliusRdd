@@ -4,6 +4,7 @@ import uuid
 from datetime import datetime, timezone
 
 from cassandra.cluster import Cluster
+from elasticsearch import Elasticsearch
 from flask import Flask, jsonify, request
 
 app = Flask(__name__)
@@ -11,6 +12,8 @@ app = Flask(__name__)
 CASSANDRA_HOSTS = os.environ.get("CASSANDRA_HOSTS", "cassandra").split(",")
 CASSANDRA_PORT = int(os.environ.get("CASSANDRA_PORT", "9042"))
 KEYSPACE = os.environ.get("CASSANDRA_KEYSPACE", "forum")
+ELASTICSEARCH_HOSTS = os.environ.get("ELASTICSEARCH_HOSTS", "http://elasticsearch:9200")
+ELASTICSEARCH_INDEX = os.environ.get("ELASTICSEARCH_INDEX", "forum_messages")
 
 MAX_CHAT_NAME_LENGTH = 100
 MAX_AUTHOR_LENGTH = 100
@@ -20,6 +23,18 @@ MAX_MESSAGES_LIMIT = 200
 
 _session = None
 _lock = threading.Lock()
+
+_es_client = None
+_es_lock = threading.Lock()
+
+
+def get_es_client():
+    """Connect lazily to Elasticsearch."""
+    global _es_client
+    with _es_lock:
+        if _es_client is None:
+            _es_client = Elasticsearch(ELASTICSEARCH_HOSTS)
+        return _es_client
 
 
 def get_session():
@@ -45,8 +60,13 @@ def get_session():
                 "CREATE TABLE IF NOT EXISTS messages ("
                 "chat_id uuid, created_at timestamp, message_id uuid, author text, message text, "
                 "PRIMARY KEY ((chat_id), created_at, message_id)) "
-                "WITH CLUSTERING ORDER BY (created_at DESC, message_id ASC)"
+                "WITH CLUSTERING ORDER BY (created_at DESC, message_id ASC) "
+                "AND cdc = true"
             )
+            try:
+                session.execute("ALTER TABLE messages WITH cdc = true")
+            except Exception:
+                pass
             _session = session
         return _session
 
@@ -190,6 +210,56 @@ def list_messages(chat_id):
         return _storage_error()
 
     return jsonify(messages)
+
+
+@app.route("/forum/messages/search", methods=["GET"])
+def search_messages():
+    query = request.args.get("q")
+    if not query or not query.strip():
+        return jsonify({"error": "'q' query parameter is required"}), 400
+
+    query = query.strip()
+    if len(query) > MAX_MESSAGE_LENGTH:
+        return jsonify({"error": "'q' is too long"}), 400
+
+    try:
+        limit = int(request.args.get("limit", DEFAULT_MESSAGES_LIMIT))
+    except ValueError:
+        return jsonify({"error": "'limit' must be an integer"}), 400
+    if not 1 <= limit <= MAX_MESSAGES_LIMIT:
+        return jsonify({"error": f"'limit' must be between 1 and {MAX_MESSAGES_LIMIT}"}), 400
+
+    try:
+        es = get_es_client()
+        response = es.search(
+            index=ELASTICSEARCH_INDEX,
+            query={
+                "multi_match": {
+                    "query": query,
+                    "fields": ["message^2", "author"],
+                    "fuzziness": "AUTO",
+                }
+            },
+            size=limit,
+        )
+        hits = response.get("hits", {}).get("hits", [])
+        results = []
+        for hit in hits:
+            src = hit.get("_source", {})
+            results.append(
+                {
+                    "id": src.get("id"),
+                    "chat_id": src.get("chat_id"),
+                    "author": src.get("author"),
+                    "message": src.get("message"),
+                    "created_at": src.get("created_at"),
+                    "score": hit.get("_score"),
+                }
+            )
+        return jsonify(results)
+    except Exception:
+        app.logger.exception("forum search error")
+        return jsonify({"error": "search service unavailable"}), 503
 
 
 @app.route("/healthz", methods=["GET"])
