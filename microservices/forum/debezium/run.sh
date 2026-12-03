@@ -23,6 +23,7 @@ mkdir -p /var/lib/cassandra/cdc_relocation /var/lib/cassandra/debezium_offsets
 
 echo "Starting Debezium Cassandra 4 connector..."
 exec java \
+  -Dcassandra.storagedir=/var/lib/cassandra \
   --add-exports java.base/jdk.internal.misc=ALL-UNNAMED \
   --add-exports java.base/jdk.internal.ref=ALL-UNNAMED \
   --add-exports java.base/sun.nio.ch=ALL-UNNAMED \

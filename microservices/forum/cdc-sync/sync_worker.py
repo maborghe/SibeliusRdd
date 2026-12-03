@@ -87,6 +87,14 @@ def format_created_at(raw_val):
     return str(raw_val)
 
 
+def unwrap(data: dict) -> dict:
+    """Debezium's Cassandra connector wraps each column as {"value": ..., "deletion_ts": ..., "set": ...}."""
+    return {
+        k: (v["value"] if isinstance(v, dict) and "value" in v else v)
+        for k, v in data.items()
+    }
+
+
 def process_cdc_event(es: Elasticsearch, record: dict):
     payload = record.get("payload", record)
     op = payload.get("op")
@@ -95,8 +103,9 @@ def process_cdc_event(es: Elasticsearch, record: dict):
 
     # In Debezium:
     # 'c' = create, 'u' = update, 'r' = read/snapshot, 'd' = delete
-    if op in ("c", "u", "r") or (op is None and after):
-        data = after or payload
+    # (the Cassandra connector reports inserts as 'i')
+    if op in ("c", "i", "u", "r") or (op is None and after):
+        data = unwrap(after or payload)
         msg_id = data.get("message_id") or data.get("id")
         if not msg_id:
             logger.warning("Skipping event with no message_id: %s", payload)
@@ -112,7 +121,7 @@ def process_cdc_event(es: Elasticsearch, record: dict):
         es.index(index=INDEX_NAME, id=str(msg_id), document=doc)
         logger.info("Indexed message id=%s author='%s' chat_id=%s", msg_id, doc["author"], doc["chat_id"])
     elif op == "d":
-        data = before or payload
+        data = unwrap(before or after or payload)
         msg_id = data.get("message_id") or data.get("id")
         if msg_id:
             try:

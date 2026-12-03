@@ -21,7 +21,9 @@ spec:
     spec:
       containers:
         - name: cassandra
-          image: cassandra:4.1
+          # Must match the Cassandra version embedded in the Debezium cassandra-4 connector (4.0):
+          # 4.1's cassandra.yaml uses unit suffixes (e.g. "4h") that the connector can't parse.
+          image: cassandra:4.0
           command:
             - /bin/bash
             - -c
