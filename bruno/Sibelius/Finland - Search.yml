@@ -1,0 +1,20 @@
+info:
+  name: Finland | Search
+  type: http
+  seq: 1
+
+http:
+  method: POST
+  url: http://sibelius.local/finland/search?query=helsinki
+  params:
+    - name: query
+      value: helsinki
+      type: query
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

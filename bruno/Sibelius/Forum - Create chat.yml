@@ -1,0 +1,22 @@
+info:
+  name: Forum | Create chat
+  type: http
+  seq: 3
+
+http:
+  method: POST
+  url: http://sibelius.local/forum/chats
+  body:
+    type: json
+    data: |-
+      {  
+       "name": "Violin concerto"
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
