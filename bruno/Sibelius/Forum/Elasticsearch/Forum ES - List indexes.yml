@@ -1,11 +1,15 @@
 info:
-  name: Forum | Chats
+  name: Forum ES | List indexes
   type: http
-  seq: 4
+  seq: 1
 
 http:
   method: GET
-  url: http://sibelius.local/forum/chats
+  url: localhost:9200/_cat/indices?v
+  params:
+    - name: v
+      value: ""
+      type: query
   auth: inherit
 
 settings:

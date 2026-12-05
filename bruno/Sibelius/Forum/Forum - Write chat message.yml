@@ -1,0 +1,27 @@
+info:
+  name: Forum | Write chat message
+  type: http
+  seq: 3
+
+http:
+  method: POST
+  url: http://sibelius.local/forum/chats/{{chatId}}/messages
+  body:
+    type: json
+    data: |-
+      {
+        "author":"Matteo","message":"I love the second theme!"
+      }
+  auth: inherit
+
+runtime:
+  variables:
+    - name: chatId
+      value: 1178bdc0-e4f2-4fe3-bd23-1af1c41615d5
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
