@@ -53,6 +53,44 @@ could call `finland` over mTLS (nothing currently restricts it to `life` specifi
 Tightening that would mean adding an `AuthorizationPolicy` scoped to `life`'s
 ServiceAccount identity — ask if you want that added.
 
+## Access model (public vs admin)
+
+**Public surface.** The only way in from outside the cluster is the nginx Ingress
+(`minikube/k8s/ingress.yaml`), which is an allow-list: `/life/events`, `/forum` and `/`.
+Everything else (`finland`, Elasticsearch, Cassandra, Kafka) is a ClusterIP service with
+no Ingress route, so it is not reachable from outside.
+
+**Admin surface.** Troubleshooting endpoints such as Elasticsearch are never exposed.
+Admins reach them from the host through the Kubernetes API with `kubectl port-forward`,
+then use plain curl on localhost:
+
+```
+kubectl port-forward -n sibelius-rdd svc/elasticsearch 9200:9200
+curl 'localhost:9200/_cat/indices?v'
+curl 'localhost:9200/forum_messages/_search?pretty&size=20&sort=created_at:desc'
+```
+
+**Who may do it.** Port-forwarding is authorized by Kubernetes RBAC. The `es-admin` Role
+in `minikube/k8s/admin-rbac.yaml` allows `create` on `pods/portforward` (plus read access
+to pods and services) and is bound to the `admins` group. Anyone without that permission
+cannot open the tunnel. On local minikube your own kubeconfig is cluster-admin, so the
+policy only becomes visible when you check it with another identity:
+
+```
+kubectl auth can-i create pods/portforward -n sibelius-rdd --as=x --as-group=admins   # yes
+kubectl auth can-i create pods/portforward -n sibelius-rdd --as=nobody                # no
+```
+
+**Known limits and next steps.**
+- Elasticsearch itself has no authentication (`xpack.security.enabled=false`), and any pod
+  inside the cluster can still call it. Next: a default-deny `NetworkPolicy` (needs a CNI
+  that enforces it, e.g. `minikube start --cni=calico`) and an Istio `AuthorizationPolicy`
+  that only admits the `forum` and `forum-cdc-sync` identities.
+- `/forum` is a Prefix route, so every forum route is public, including
+  `/forum/messages/search`. Narrow it if search should not be public.
+- For a URL-based admin entry point, add a second Ingress on its own host and
+  `ingressClassName` with authentication, then enable Elasticsearch security.
+
 ## Prerequisites
 
 - `minikube`, `kubectl`, `istioctl`, and Docker (installed via Homebrew / OrbStack).

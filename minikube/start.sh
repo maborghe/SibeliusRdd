@@ -38,6 +38,7 @@ kubectl apply -f "${REPO_ROOT}/minikube/k8s/forum-cdc-sync.yaml"
 kubectl apply -f "${REPO_ROOT}/minikube/k8s/forum.yaml"
 kubectl apply -f "${REPO_ROOT}/minikube/k8s/web.yaml"
 kubectl apply -f "${REPO_ROOT}/minikube/k8s/ingress.yaml"
+kubectl apply -f "${REPO_ROOT}/minikube/k8s/admin-rbac.yaml"
 
 echo "==> Waiting for deployments to become ready"
 kubectl -n sibelius-rdd rollout status deployment/life --timeout=120s

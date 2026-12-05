@@ -1,0 +1,26 @@
+info:
+  name: Forum ES | List documents (chats)
+  type: http
+  seq: 2
+
+http:
+  method: GET
+  url: localhost:9200/forum_messages/_search?pretty&size=20&sort=created_at:desc
+  params:
+    - name: pretty
+      value: ""
+      type: query
+    - name: size
+      value: "20"
+      type: query
+    - name: sort
+      value: created_at:desc
+      type: query
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
