@@ -70,6 +70,13 @@ curl 'localhost:9200/_cat/indices?v'
 curl 'localhost:9200/forum_messages/_search?pretty&size=20&sort=created_at:desc'
 ```
 
+`mbui` (Kafbat UI) is a web UI for inspecting Kafka topics, messages and consumer groups.
+It is likewise ClusterIP-only; open it through a port-forward and browse http://localhost:8080:
+
+```
+kubectl port-forward -n sibelius-rdd svc/mbui 8080:80
+```
+
 **Who may do it.** Port-forwarding is authorized by Kubernetes RBAC. The `es-admin` Role
 in `minikube/k8s/admin-rbac.yaml` allows `create` on `pods/portforward` (plus read access
 to pods and services) and is bound to the `admins` group. Anyone without that permission

@@ -32,6 +32,7 @@ echo "==> Applying Kubernetes manifests"
 kubectl apply -f "${REPO_ROOT}/minikube/k8s/life.yaml"
 kubectl apply -f "${REPO_ROOT}/minikube/k8s/finland.yaml"
 kubectl apply -f "${REPO_ROOT}/minikube/k8s/kafka.yaml"
+kubectl apply -f "${REPO_ROOT}/minikube/k8s/mbui.yaml"
 kubectl apply -f "${REPO_ROOT}/minikube/k8s/elasticsearch.yaml"
 kubectl apply -f "${REPO_ROOT}/minikube/k8s/cassandra.yaml"
 kubectl apply -f "${REPO_ROOT}/minikube/k8s/forum-cdc-sync.yaml"
@@ -44,6 +45,7 @@ echo "==> Waiting for deployments to become ready"
 kubectl -n sibelius-rdd rollout status deployment/life --timeout=120s
 kubectl -n sibelius-rdd rollout status deployment/finland --timeout=120s
 kubectl -n sibelius-rdd rollout status deployment/kafka --timeout=120s
+kubectl -n sibelius-rdd rollout status deployment/mbui --timeout=180s
 kubectl -n sibelius-rdd rollout status deployment/elasticsearch --timeout=120s
 kubectl -n sibelius-rdd rollout status statefulset/cassandra --timeout=300s
 kubectl -n sibelius-rdd rollout status deployment/forum-cdc-sync --timeout=120s
